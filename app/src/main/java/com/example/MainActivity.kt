@@ -59,8 +59,18 @@ class MainActivity : ComponentActivity() {
     private lateinit var hapticHelper: HapticFeedbackHelper
 
     private lateinit var dioramaEngine: CombatEngine
-    private lateinit var previewEngine: CombatEngine
-    private lateinit var fightEngine: CombatEngine
+    private val previewEngine: CombatEngine by lazy {
+        CombatEngine(DefaultRoster.kairo, DefaultRoster.sora).apply {
+            configureLabPreview(DefaultRoster.kairo)
+            onHudUpdate = { labHudState.value = it }
+        }
+    }
+    private val fightEngine: CombatEngine by lazy {
+        CombatEngine(DefaultRoster.kairo, DefaultRoster.sora).apply {
+            eventListener = hapticHelper
+            onHudUpdate = { fightHudState.value = it }
+        }
+    }
 
     private val fightHudState = MutableStateFlow(MatchHudSnapshot())
     private val labHudState = MutableStateFlow(MatchHudSnapshot())
@@ -68,6 +78,8 @@ class MainActivity : ComponentActivity() {
     private var dpadMask: Int = 0
     private var buttonMask: Int = 0
     private var currentScreen: AppScreen = AppScreen.MENU
+    private var previewEngineCreated = false
+    private var fightEngineCreated = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -76,23 +88,15 @@ class MainActivity : ComponentActivity() {
 
         val db = AppDatabase.getInstance(this)
         repository = ForgeRepository(this, db.forgeDao())
-        audioSynth = ForgeAudioSynth().apply { start() }
+        audioSynth = ForgeAudioSynth()
         hapticHelper = HapticFeedbackHelper(this, audioSynth)
 
-        // Dedicated engine instances: menu attract diorama, preview/Rig Lab, active fight
+        // Only initialize the menu diorama engine synchronously on cold start
         dioramaEngine = CombatEngine(DefaultRoster.kairo, DefaultRoster.sora).apply {
             configureMatch(
                 DefaultRoster.kairo, DefaultRoster.sora,
                 StageId.ROOFTOP_STORM, GameMode.VERSUS, AiDifficulty.HARD, attractDemo = true
             )
-        }
-        previewEngine = CombatEngine(DefaultRoster.kairo, DefaultRoster.sora).apply {
-            configureLabPreview(DefaultRoster.kairo)
-            onHudUpdate = { labHudState.value = it }
-        }
-        fightEngine = CombatEngine(DefaultRoster.kairo, DefaultRoster.sora).apply {
-            eventListener = hapticHelper
-            onHudUpdate = { fightHudState.value = it }
         }
 
         setContent {
@@ -131,18 +135,27 @@ class MainActivity : ComponentActivity() {
                 audioSynth.bgmVolume = settings.bgmVolume
                 hapticHelper.hapticsEnabled = settings.hapticsEnabled
                 dioramaEngine.quality = quality
-                previewEngine.quality = quality
-                fightEngine.quality = quality
+                if (previewEngineCreated) previewEngine.quality = quality
+                if (fightEngineCreated) fightEngine.quality = quality
             }
 
             // Adaptive orientation: landscape lock during active fights, adaptive elsewhere
             LaunchedEffect(screen) {
                 currentScreen = screen
+                if (screen == AppScreen.CHAR_SELECT || screen == AppScreen.STUDIO) {
+                    previewEngineCreated = true
+                }
+                if (screen == AppScreen.FIGHT) {
+                    fightEngineCreated = true
+                }
                 audioSynth.bgmActive = (screen == AppScreen.FIGHT)
-                requestedOrientation = if (screen == AppScreen.FIGHT) {
+                val targetOrientation = if (screen == AppScreen.FIGHT) {
                     ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
                 } else {
                     ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                }
+                if (requestedOrientation != targetOrientation) {
+                    requestedOrientation = targetOrientation
                 }
             }
 
@@ -178,6 +191,8 @@ class MainActivity : ComponentActivity() {
 
             fun launchFight(p1: FighterDNA, p2: FighterDNA, stage: StageId, mode: GameMode, diff: AiDifficulty) {
                 isLadderChampion = false
+                fightEngineCreated = true
+                fightEngine.quality = quality
                 fightEngine.onMatchComplete = { p1Won, maxCombo, counters, damage, duration ->
                     if (mode != GameMode.TRAINING) {
                         lifecycleScope.launch {
@@ -358,6 +373,20 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        window.decorView.postDelayed({
+            if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
+                audioSynth.start()
+            }
+        }, 550L)
+    }
+
+    override fun onPause() {
+        audioSynth.stop()
+        super.onPause()
+    }
+
     override fun onDestroy() {
         audioSynth.stop()
         super.onDestroy()
@@ -366,7 +395,11 @@ class MainActivity : ComponentActivity() {
     private fun configureImmersiveBars() {
         val controller = WindowCompat.getInsetsController(window, window.decorView)
         controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        controller.hide(WindowInsetsCompat.Type.systemBars())
+        window.decorView.postDelayed({
+            if (!isFinishing && !isDestroyed && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
+                controller.hide(WindowInsetsCompat.Type.systemBars())
+            }
+        }, 450L)
     }
 
     private fun updateButtonBit(bit: Int, pressed: Boolean) {

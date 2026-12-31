@@ -38,20 +38,29 @@ class ForgeAudioSynth {
     private var audioThread: Thread? = null
     private var bgmSample: Long = 0L
 
+    @Synchronized
     fun start() {
         if (running) return
         running = true
         audioThread = Thread(::renderLoop, "ForgeAudioSynth").apply {
             isDaemon = true
-            priority = Thread.MAX_PRIORITY - 1
+            priority = Thread.NORM_PRIORITY
             start()
         }
     }
 
+    @Synchronized
     fun stop() {
         running = false
-        audioThread?.interrupt()
+        val t = audioThread
         audioThread = null
+        t?.interrupt()
+        if (t != null && t !== Thread.currentThread()) {
+            try {
+                t.join(200L)
+            } catch (_: InterruptedException) {
+            }
+        }
     }
 
     fun playHit(isCounter: Boolean, isHeavy: Boolean) {

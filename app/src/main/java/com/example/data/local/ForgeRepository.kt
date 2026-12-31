@@ -13,7 +13,6 @@ import com.example.model.VisorStyle
 import com.example.model.WeaponType
 import com.squareup.moshi.JsonClass
 import com.squareup.moshi.Moshi
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -65,11 +64,13 @@ class ForgeRepository(
     private val context: Context,
     private val dao: ForgeDao
 ) {
-    private val moshi: Moshi = Moshi.Builder()
-        .addLast(KotlinJsonAdapterFactory())
-        .build()
+    private val moshi: Moshi by lazy {
+        Moshi.Builder().build()
+    }
 
-    private val exportAdapter = moshi.adapter(ExportPayload::class.java).indent("  ")
+    private val exportAdapter by lazy {
+        moshi.adapter(ExportPayload::class.java).indent("  ")
+    }
 
     val customFighters: Flow<List<FighterDNA>> = dao.observeCustomFighters().map { list ->
         list.map { it.toDomain() }

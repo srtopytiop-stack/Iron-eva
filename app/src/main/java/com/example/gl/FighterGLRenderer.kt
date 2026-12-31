@@ -126,13 +126,12 @@ class FighterGLRenderer(
         floorProgram = ForgeShaders.linkProgram(ForgeShaders.FLOOR_VERTEX, ForgeShaders.FLOOR_FRAGMENT)
         meshProgram = ForgeShaders.linkProgram(ForgeShaders.MESH_VERTEX, ForgeShaders.MESH_FRAGMENT)
         vfxProgram = ForgeShaders.linkProgram(ForgeShaders.VFX_VERTEX, ForgeShaders.VFX_FRAGMENT)
-        debugProgram = ForgeShaders.linkProgram(ForgeShaders.DEBUG_VERTEX, ForgeShaders.DEBUG_FRAGMENT)
+        debugProgram = 0
 
         cacheUniforms()
         createQuadMesh()
         createFloorMesh()
         createUnitSphereMesh(latBands = 9, lonBands = 12)
-        createDebugBuffer()
         initWeather()
 
         lastFrameNanos = System.nanoTime()
@@ -886,6 +885,13 @@ class FighterGLRenderer(
     }
 
     private fun drawDebugOverlays(flags: RenderDebugFlags) {
+        if (debugProgram == 0) {
+            debugProgram = ForgeShaders.linkProgram(ForgeShaders.DEBUG_VERTEX, ForgeShaders.DEBUG_FRAGMENT)
+            if (debugProgram == 0) return
+            dbViewProjLoc = GLES30.glGetUniformLocation(debugProgram, "uViewProj")
+            dbColorLoc = GLES30.glGetUniformLocation(debugProgram, "uColor")
+            createDebugBuffer()
+        }
         GLES30.glDisable(GLES30.GL_DEPTH_TEST)
         GLES30.glUseProgram(debugProgram)
         GLES30.glUniformMatrix4fv(dbViewProjLoc, 1, false, viewProjMatrix, 0)
@@ -1026,9 +1032,6 @@ class FighterGLRenderer(
         vxScaleLoc = GLES30.glGetUniformLocation(vfxProgram, "uScale")
         vxColorLoc = GLES30.glGetUniformLocation(vfxProgram, "uColor")
         vxModeLoc = GLES30.glGetUniformLocation(vfxProgram, "uMode")
-
-        dbViewProjLoc = GLES30.glGetUniformLocation(debugProgram, "uViewProj")
-        dbColorLoc = GLES30.glGetUniformLocation(debugProgram, "uColor")
     }
 
     private fun createQuadMesh() {

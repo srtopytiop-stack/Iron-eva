@@ -140,7 +140,8 @@ object ForgeShaders {
             float grain = 0.96 + 0.04 * sin(p.x * 36.0 + sin(p.y * 16.0));
             vec3 col = uFloorBase * grain;
 
-            vec2 grid = abs(fract(p * 1.0 - 0.5) - 0.5) / max(fwidth(p * 1.0), vec2(0.001));
+            vec2 gridWidth = max(vec2(0.024 + length(p) * 0.004), vec2(0.001));
+            vec2 grid = abs(fract(p - 0.5) - 0.5) / gridWidth;
             float line = 1.0 - min(min(grid.x, grid.y), 1.0);
             col = mix(col, uGridColor, line * 0.45);
 
