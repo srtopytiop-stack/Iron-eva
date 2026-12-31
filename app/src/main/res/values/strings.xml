@@ -1,0 +1,32 @@
+<resources>
+    <string name="app_name">Iron Fist Forge</string>
+    <string name="round_label">ROUND %1$d</string>
+    <string name="fight_callout">FIGHT!</string>
+    <string name="ko_callout">K.O.!</string>
+    <string name="time_over_callout">TIME OVER</string>
+    <string name="win_round_callout">%1$s TAKES THE ROUND</string>
+    <string name="victory_title">%1$s WINS</string>
+    <string name="draw_title">DOUBLE K.O.</string>
+    <string name="rematch_button">REMATCH</string>
+    <string name="counter_hit_callout">COUNTER!</string>
+    <string name="blocked_callout">GUARD</string>
+    <string name="combo_label">%1$d HIT</string>
+    <string name="rage_ready">RAGE</string>
+    <string name="ai_toggle_on">CPU ON</string>
+    <string name="ai_toggle_off">DUMMY</string>
+    <string name="btn_lp">1</string>
+    <string name="btn_rp">2</string>
+    <string name="btn_lk">3</string>
+    <string name="btn_rk">4</string>
+    <string name="btn_guard">GRD</string>
+    <string name="cd_dpad_up">Jump</string>
+    <string name="cd_dpad_down">Crouch</string>
+    <string name="cd_dpad_left">Move left</string>
+    <string name="cd_dpad_right">Move right</string>
+    <string name="cd_attack_lp">Left Punch</string>
+    <string name="cd_attack_rp">Right Punch</string>
+    <string name="cd_attack_lk">Left Kick</string>
+    <string name="cd_attack_rk">Right Kick</string>
+    <string name="cd_guard">Guard</string>
+    <string name="cd_reset_match">Reset Match</string>
+</resources>

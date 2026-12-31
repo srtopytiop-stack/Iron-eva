@@ -1,0 +1,6 @@
+{
+  "name": "Iron Fist Forge",
+  "description": "2.5D arcade fighting game powered by OpenGL ES 3.0 shaders and a 60Hz Kotlin combat engine.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
